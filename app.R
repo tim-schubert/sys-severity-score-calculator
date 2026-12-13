@@ -683,8 +683,6 @@ ui <- tagList(
           --sys-btn-outline-hover-text: #ffffff;
           --sys-modal-bg: #24272b;
           --sys-modal-border: rgba(255,255,255,0.14);
-          --sys-bib-bg: #1f1f1f;
-          --sys-bib-border: #2a2a2a;
         }
         html[data-sys-theme='light']{
           --bs-body-bg: #e1e7ef;
@@ -715,8 +713,6 @@ ui <- tagList(
           --sys-btn-outline-hover-text: #111827;
           --sys-modal-bg: #eef2f7;
           --sys-modal-border: rgba(17,24,39,0.18);
-          --sys-bib-bg: #f8fafc;
-          --sys-bib-border: #cbd5e1;
         }
         html, body, .container-fluid{
           background-color:var(--bs-body-bg) !important;
@@ -771,6 +767,7 @@ ui <- tagList(
           padding-top:0 !important;
         }
         .sidebar .btn{width:100%;margin-bottom:8px;}
+        .sidebar .cite-btn{width:auto;margin-bottom:0;padding:2px 10px;font-size:0.8rem;}
         .sidebar .sidebar-download{margin-bottom:14px !important;}
         .action-row{display:flex;gap:8px;}
 
@@ -961,8 +958,6 @@ ui <- tagList(
         .modal-content{background:var(--sys-modal-bg);border:1px solid var(--sys-modal-border);color:var(--bs-body-color);}
         .modal-header,.modal-footer{border-color:var(--sys-card-header-border);}
 
-        .bib-link{cursor:pointer;text-decoration:underline;color:var(--sys-link);font-size:inherit;}
-        .bib-link:hover,.bib-link:focus{color:var(--sys-link-hover);text-decoration:underline;}
         .aff-toggle{
           cursor:pointer;
           color:var(--sys-muted);
@@ -983,7 +978,6 @@ ui <- tagList(
           line-height:1.35;
           color:var(--sys-muted);
         }
-        #bibtex_block{white-space:pre-wrap;font-size:.86rem;background:var(--sys-bib-bg);padding:10px;border-radius:8px;border:1px solid var(--sys-bib-border);color:var(--bs-body-color);}
 
         /* Enforce high-contrast chart text in light mode */
         html[data-sys-theme='light'] .js-plotly-plot .xtick text,
@@ -1083,16 +1077,6 @@ ui <- tagList(
               aff.textContent = next ? 'Hide affiliations' : 'Show affiliations';
               return;
             }
-            var btn = e.target.closest && e.target.closest('[data-copy-target]');
-            if (!btn) return;
-            var sel = btn.getAttribute('data-copy-target');
-            var el = document.querySelector(sel);
-            if (!el) return;
-            navigator.clipboard.writeText(el.innerText).then(function(){
-              var old = btn.textContent;
-              btn.textContent = 'Copied!';
-              setTimeout(function(){ btn.textContent = old; }, 1200);
-            });
           });
         })();
       "))
@@ -1113,8 +1097,21 @@ ui <- tagList(
                 tags$div(
                   class = "muted",
                   style = "font-size:0.9em; margin-bottom:0;",
-                  tags$span("Schubert et al. (2025) · "),
-                  actionLink("show_bib", "BibTeX", class = "bib-link")
+                  tags$div(
+                    style = "line-height:1.35;",
+                    "Schubert, T. et al. ",
+                    tags$a(
+                      href = "https://doi.org/10.1016/j.gim.2026.102829",
+                      target = "_blank", rel = "noopener noreferrer",
+                      "A blueprint for protein-centric genotype-phenotype investigations in single-exon disease genes applied to MAGEL2 and Schaaf-Yang syndrome."
+                    ),
+                    " ", tags$i("Genet. Med."), " 102829 (2026)."
+                  ),
+                  tags$div(
+                    style = "margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;",
+                    downloadButton("dl_ris", "RIS", class = "btn btn-primary btn-sm cite-btn"),
+                    downloadButton("dl_bib", "BibTeX", class = "btn btn-primary btn-sm cite-btn")
+                  )
                 )
               )
             ),
@@ -1184,23 +1181,6 @@ ui <- tagList(
                   )
                 )
               )
-            ),
-            bslib::card(
-              bslib::card_header("IT Infrastructure"),
-              bslib::card_body(
-                tags$div(
-                  class = "muted",
-                  style = "font-size:0.9em; line-height:1.4;",
-                  tags$p(
-                    style = "margin-bottom:10px;",
-                    "de.NBI Cloud"
-                  ),
-                  tags$p(
-                    style = "margin-bottom:0;",
-                    "University Computing Centre Heidelberg"
-                  )
-                )
-              )
             )
           ),
           mainPanel(
@@ -1257,33 +1237,44 @@ server <- function(input, output, session) {
     internal_id
   }
   
-  bibtex_content <- "@article{SYSScorePaper,
-  author  = {Schubert, T. and Tietzel, A. and Pottayil, H. and Caro, P. and Gilmore, R. B. and Franke, F. and Althammer, F. and Schaaf, C.P.},
-  title   = {A blueprint for protein-centric genotype-phenotype investigations in single-exon disease genes applied to MAGEL2 and Schaaf-Yang syndrome},
-  journal = {Journal},
-  year    = {2025},
-  volume  = {VOLUME},
-  number  = {ISSUE},
-  pages   = {PAGES},
-  doi     = {10.xxxx/xxxxx}
+  bibtex_content <- "@article{Schubert2026,
+  author  = {Schubert, T. and Tietzel, A. and Pottayil, H. and Caro, P. and Gilmore, R. B. and Franke, F. and Althammer, F. and Schaaf, C. P.},
+  title   = {A blueprint for protein-centric genotype-phenotype investigations in single-exon disease genes applied to {MAGEL2} and {Schaaf-Yang} syndrome},
+  journal = {Genetics in Medicine},
+  year    = {2026},
+  pages   = {102829},
+  doi     = {10.1016/j.gim.2026.102829}
 }"
-  observeEvent(input$show_bib, {
-    showModal(modalDialog(
-      tags$pre(id = "bibtex_block", bibtex_content),
-      title = "BibTeX",
-      easyClose = TRUE,
-      size = "m",
-      footer = tagList(
-        tags$button(
-          type = "button",
-          class = "btn btn-primary",
-          `data-copy-target` = "#bibtex_block",
-          "Copy to clipboard"
-        ),
-        modalButton("Close")
-      )
-    ))
-  })
+  ris_content <- paste(
+    "TY  - JOUR",
+    "AU  - Schubert, Tim",
+    "AU  - Tietzel, Antonia",
+    "AU  - Pottayil, Hari",
+    "AU  - Caro, Pilar",
+    "AU  - Gilmore, Rachel B.",
+    "AU  - Franke, Felix",
+    "AU  - Althammer, Ferdinand",
+    "AU  - Schaaf, Christian P.",
+    "TI  - A blueprint for protein-centric genotype-phenotype investigations in single-exon disease genes applied to MAGEL2 and Schaaf-Yang syndrome",
+    "T2  - Genetics in Medicine",
+    "JO  - Genet Med",
+    "PY  - 2026",
+    "SP  - 102829",
+    "DO  - 10.1016/j.gim.2026.102829",
+    "UR  - https://doi.org/10.1016/j.gim.2026.102829",
+    "ER  - ",
+    sep = "\r\n"
+  )
+  output$dl_bib <- downloadHandler(
+    filename = function() "Schubert2026_GenetMed.bib",
+    content = function(file) writeLines(bibtex_content, file, useBytes = TRUE),
+    contentType = "application/x-bibtex"
+  )
+  output$dl_ris <- downloadHandler(
+    filename = function() "Schubert2026_GenetMed.ris",
+    content = function(file) writeLines(ris_content, file, sep = "\r\n", useBytes = TRUE),
+    contentType = "application/x-research-info-systems"
+  )
   observeEvent(input$open_legal, {
     showModal(modalDialog(
       title = "Legal notice (Impressum)",
